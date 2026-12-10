@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="ha">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BIG DEE POS - Takardar Bashi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #f1f5f9;
+    }
+    /* Receipt serrated bottom edge */
+    .receipt-edge {
+      background: radial-gradient(circle at 10px 0, transparent 0, transparent 6px, #ffffff 7px);
+      background-size: 20px 14px;
+      background-repeat: repeat-x;
+    }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #receipt-printable, #receipt-printable * {
+        visibility: visible;
+      }
+      #receipt-printable {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-100">
+
+  <!-- Mobile App Container -->
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl border-x border-slate-200 flex flex-col relative overflow-x-hidden">
+
+    <!-- TOP HEADER: BIG DEE POS -->
+    <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white px-4 py-4 shadow-md sticky top-0 z-30">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center font-extrabold text-xl shadow-inner">
+            <i class="fa-solid fa-store"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-extrabold tracking-wider uppercase leading-none text-white">BIG DEE POS</h1>
+            <p id="header-subtitle" class="text-[11px] text-emerald-200 font-medium mt-0.5">Manhajar Adanar Bashi & Rasiti</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Language Toggle -->
+          <button onclick="toggleLanguage()" id="lang-btn" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold tracking-wide transition border border-white/20">
+            EN / HA
+          </button>
+          <!-- Logout Button (Hidden on Auth View) -->
+          <button onclick="logoutUser()" id="logout-btn" class="hidden w-8 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-100 flex items-center justify-center transition border border-rose-300/20" title="Fita">
+            <i class="fa-solid fa-right-from-bracket text-xs"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90%] w-80 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 transition-all">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+      <span id="toast-msg">An yi nasara!</span>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VIEW 1: REGISTRATION & LOGIN SCREEN        -->
+    <!-- ========================================== -->
+    <main id="auth-view" class="flex-1 p-5 flex flex-col justify-center">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6">
+        <div class="text-center mb-5">
+          <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-2" data-i18n="welcomeBadge">
+            Barka da Zuwa
+          </span>
+          <h2 id="auth-title" class="text-xl font-extrabold text-slate-900" data-i18n="regTitle">Yi Rajistar Shago</h2>
+          <p id="auth-desc" class="text-xs text-slate-500 mt-1" data-i18n="regSubtitle">Cike bayananka domin fara amfani da BIG DEE POS</p>
+        </div>
+
+        <!-- Tabs: Register / Login -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-5">
+          <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="py-2 text-xs font-bold rounded-lg bg-white text-emerald-800 shadow-sm transition" data-i18n="tabReg">
+            Rajista (Sabon Shiga)
+          </button>
+          <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-800 transition" data-i18n="tabLogin">
+            Shiga (Login)
+          </button>
+        </div>
+
+        <!-- REGISTRATION FORM -->
+        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="firstNameLabel">Sunan Farko</label>
+              <input type="text" id="reg-first-name" required placeholder="Misali: Musa"
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="fatherNameLabel">Sunan Baba</label>
+              <input type="text" id="reg-father-name" required placeholder="Misali: Ibrahim"
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="phoneLabel">Lambar Waya</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">
+                <i class="fa-solid fa-phone"></i>
+              </span>
+              <input type="tel" id="reg-phone" required placeholder="08012345678"
+                class="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="emailLabel">Email</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                <i class="fa-solid fa-envelope"></i>
+              </span>
+              <input type="email" id="reg-email" required placeholder="sunanka@gmail.com"
+                class="w-full pl-9 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="passwordLabel">Password (Kalmar Sirri)</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs">
+                <i class="fa-solid fa-lock"></i>
+              </span>
+              <input type="password" id="reg-password" required minlength="4" placeholder="••••••••"
+                class="w-full pl-9 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+              <button type="button" onclick="togglePassVisibility('reg-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full mt-2 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-md shadow-emerald-700/20 transition flex items-center justify-center gap-2 text-sm">
+            <span data-i18n="submitRegBtn">Yi Rajista & Shiga</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+
+        <!-- LOGIN FORM (Hidden initially) -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="loginIdLabel">Email ko Lambar Waya</label>
+            <input type="text" id="login-identifier" required placeholder="08012345678 ko email"
+              class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="passwordLabel">Password (Kalmar Sirri)</label>
+            <div class="relative">
+              <input type="password" id="login-password" required placeholder="••••••••"
+                class="w-full px-3.5 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+              <button type="button" onclick="togglePassVisibility('login-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs">
+                <i class="fa-solid fa-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-md shadow-emerald-700/20 transition flex items-center justify-center gap-2 text-sm">
+            <span data-i18n="submitLoginBtn">Shiga Cikin Shago</span>
+            <i class="fa-solid fa-right-to-bracket"></i>
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- VIEW 2: MAIN DEBT TRACKER DASHBOARD        -->
+    <!-- ========================================== -->
+    <main id="app-view" class="hidden flex-1 pb-24">
+
+      <!-- Operator Greeting & Summary Cards -->
+      <div class="bg-emerald-900 text-white px-4 pt-2 pb-6 rounded-b-3xl shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <p class="text-xs text-emerald-200" data-i18n="operatorGreeting">Mai Kula da Shago:</p>
+            <h2 id="display-operator-name" class="text-base font-bold text-white">Musa Ibrahim</h2>
+          </div>
+          <span id="display-operator-phone" class="text-[11px] bg-emerald-800/80 border border-emerald-700 px-2.5 py-1 rounded-full text-emerald-100 font-medium">
+            08000000000
+          </span>
+        </div>
+
+        <!-- 2 Summary Stats -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5">
+            <div class="flex items-center gap-2 text-amber-300 text-xs font-semibold mb-1">
+              <i class="fa-solid fa-hand-holding-dollar"></i>
+              <span data-i18n="totalOutstandingLabel">Sauran Bashi</span>
+            </div>
+            <p id="stat-outstanding" class="text-lg font-extrabold tracking-tight text-white">₦0</p>
+          </div>
+
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-3.5">
+            <div class="flex items-center gap-2 text-emerald-300 text-xs font-semibold mb-1">
+              <i class="fa-solid fa-circle-check"></i>
+              <span data-i18n="totalRecoveredLabel">An Biya (Total)</span>
+            </div>
+            <p id="stat-recovered" class="text-lg font-extrabold tracking-tight text-white">₦0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Container -->
+      <div class="px-4 -mt-3 space-y-5">
+
+        <!-- ADD NEW DEBTOR FORM CARD -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-user-plus"></i>
+              </span>
+              <span data-i18n="addDebtTitle">Shigar da Sabon Bashi</span>
+            </h3>
+            <button type="button" onclick="resetDateTimeToNow()" class="text-[11px] font-semibold text-emerald-700 hover:underline" data-i18n="nowBtn">
+              Yanzu (Now)
+            </button>
+          </div>
+
+          <form id="debt-form" onsubmit="handleAddDebt(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="debtorNameLabel">Sunan Mai Karɓar Bashi</label>
+              <input type="text" id="debtor-name" required placeholder="Misali: Alhaji Sani Garba"
+                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="debtorPhoneLabel">Lambar Waya (WhatsApp)</label>
+                <input type="tel" id="debtor-phone" required placeholder="08031234567"
+                  class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="debtAmountLabel">Adadin Bashi (₦)</label>
+                <input type="number" id="debt-amount" required min="1" step="any" placeholder="5000"
+                  class="w-full px-3 py-2.5 text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="dateLabel">Kwanan Wata (Date)</label>
+                <input type="date" id="debt-date" required
+                  class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="timeLabel">Lokaci (Time)</label>
+                <input type="time" id="debt-time" required
+                  class="w-full px-3 py-2 text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1" data-i18n="noteLabel">Ƙarin Bayani / Kaya (Ba dole ba)</label>
+              <input type="text" id="debt-note" placeholder="Misali: Katin waya ko kayan shago"
+                class="w-full px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition" />
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-md shadow-emerald-700/20 transition flex items-center justify-center gap-2 text-sm">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span data-i18n="saveDebtBtn">Adana a Record List</span>
+            </button>
+          </form>
+        </section>
+
+        <!-- RECORD LIST SECTION -->
+        <section class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-list-ul text-emerald-700"></i>
+              <span data-i18n="recordListTitle">Jerin Masu Bashi (Record List)</span>
+              <span id="record-count-badge" class="px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-800 rounded-full">0</span>
+            </h3>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="space-y-2">
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="search-input" oninput="renderRecords()" placeholder="Nemi suna ko lambar waya..."
+                class="w-full pl-9 pr-3.5 py-2.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 shadow-sm" />
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              <button onclick="setFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white transition" data-i18n="filterAll">
+                Duka (All)
+              </button>
+              <button onclick="setFilter('unpaid')" id="filter-unpaid" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 transition" data-i18n="filterUnpaid">
+                Masu Bashi
+              </button>
+              <button onclick="setFilter('paid')" id="filter-paid" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 transition" data-i18n="filterPaid">
+                Waɗanda Suka Gama Biya
+              </button>
+            </div>
+          </div>
+
+          <!-- Dynamic Records Container -->
+          <div id="records-container" class="space-y-3">
+            <!-- Cards injected via JS -->
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: PARTIAL / FULL PAYMENT MODAL      -->
+    <!-- ========================================== -->
+    <div id="payment-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl border border-slate-200 animate-slide-up">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 class="text-base font-extrabold text-slate-900" data-i18n="payModalTitle">Karɓi Biyan Bashi</h3>
+          <button onclick="closePaymentModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="my-4 bg-amber-50 border border-amber-200/80 rounded-xl p-3.5">
+          <p class="text-xs text-slate-500" data-i18n="payingCustomerLabel">Sunan Mai Biya:</p>
+          <p id="pay-modal-name" class="text-sm font-extrabold text-slate-900 mb-2">---</p>
+          <div class="flex justify-between items-center pt-2 border-t border-amber-200/60">
+            <span class="text-xs font-semibold text-amber-900" data-i18n="currentBalanceLabel">Sauran Bashinsa:</span>
+            <span id="pay-modal-balance" class="text-base font-extrabold text-rose-600">₦0</span>
+          </div>
+        </div>
+
+        <form onsubmit="submitPayment(event)" class="space-y-3.5">
+          <input type="hidden" id="pay-modal-id" />
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-bold text-slate-700" data-i18n="amountPaidInputLabel">Adadin Kuɗin da Ya Biya (₦)</label>
+              <button type="button" onclick="fillFullBalance()" class="text-[11px] font-bold text-emerald-700 hover:underline" data-i18n="payAllBtn">
+                Biya Duka
+              </button>
+            </div>
+            <input type="number" id="pay-modal-amount" required min="1" step="any" placeholder="Shigar da adadi..."
+              class="w-full px-3.5 py-3 text-base font-extrabold text-emerald-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="closePaymentModal()" class="py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50" data-i18n="cancelBtn">
+              Soke
+            </button>
+            <button type="submit" class="py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-check"></i>
+              <span data-i18n="confirmPayBtn">Tabbatar da Biya</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: DIGITAL RECEIPT GENERATOR MODAL   -->
+    <!-- ========================================== -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+      <div class="w-full max-w-sm my-auto">
+        <!-- Printable Receipt Paper -->
+        <div id="receipt-printable" class="bg-white rounded-t-2xl shadow-2xl overflow-hidden text-slate-800">
+          <!-- Receipt Top Banner -->
+          <div class="bg-emerald-900 text-white p-5 text-center">
+            <div class="w-11 h-11 rounded-full bg-amber-400 text-emerald-950 mx-auto flex items-center justify-center text-lg font-extrabold mb-2">
+              <i class="fa-solid fa-receipt"></i>
+            </div>
+            <h2 class="text-lg font-extrabold tracking-widest uppercase">BIG DEE POS</h2>
+            <p class="text-[11px] text-emerald-200 uppercase tracking-wider mt-0.5" data-i18n="receiptHeaderSub">Takardar Shaidar Biyan Bashi</p>
+            <p id="rcpt-shop-phone" class="text-[11px] text-emerald-100/80 mt-1">Tel: 08000000000</p>
+          </div>
+
+          <!-- Receipt Body -->
+          <div class="p-5 space-y-3 text-xs">
+            <div class="flex justify-between text-slate-500 border-b border-dashed border-slate-200 pb-2.5">
+              <div>
+                <span class="block text-[10px] uppercase">Lambar Rasiti</span>
+                <span id="rcpt-no" class="font-bold text-slate-800">#RCP-0001</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-[10px] uppercase">Kwanan Wata & Lokaci</span>
+                <span id="rcpt-datetime" class="font-bold text-slate-800">2026-12-10 12:00</span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 border-b border-dashed border-slate-200 pb-3">
+              <div class="flex justify-between">
+                <span class="text-slate-500" data-i18n="rcptCustomer">Mai Karɓar Bashi:</span>
+                <span id="rcpt-customer-name" class="font-bold text-slate-900 text-right">---</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500" data-i18n="rcptPhone">Lambar Waya:</span>
+                <span id="rcpt-customer-phone" class="font-semibold text-slate-800">---</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500" data-i18n="rcptNote">Bayani:</span>
+                <span id="rcpt-note" class="font-semibold text-slate-700 text-right max-w-[180px]">---</span>
+              </div>
+            </div>
+
+            <!-- Financial Breakdown -->
+            <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <div class="flex justify-between">
+                <span class="text-slate-600" data-i18n="rcptOrigDebt">Asalin Bashi:</span>
+                <span id="rcpt-total-debt" class="font-bold text-slate-800">₦0</span>
+              </div>
+              <div class="flex justify-between text-emerald-700">
+                <span class="font-semibold" data-i18n="rcptLastPaid">Kuɗin da Aka Biya Yanzu:</span>
+                <span id="rcpt-last-paid" class="font-extrabold">₦0</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600" data-i18n="rcptTotalPaid">Jimillar da Aka Biya:</span>
+                <span id="rcpt-total-paid" class="font-bold text-slate-800">₦0</span>
+              </div>
+              <div class="flex justify-between pt-2 border-t border-slate-200 text-sm">
+                <span class="font-extrabold text-slate-900" data-i18n="rcptBalance">Sauran Bashi:</span>
+                <span id="rcpt-balance" class="font-extrabold text-rose-600">₦0</span>
+              </div>
+            </div>
+
+            <!-- Status Stamp -->
+            <div class="text-center pt-1">
+              <span id="rcpt-status-badge" class="inline-block px-4 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800">
+                AN BIYA CIKAKKE (PAID)
+              </span>
+            </div>
+
+            <div class="text-center text-[11px] text-slate-400 pt-2">
+              <p>Mun gode da kasuwanci da <strong class="text-slate-600">BIG DEE POS</strong>!</p>
+              <p class="text-[10px] mt-0.5">Mai Shago: <span id="rcpt-cashier">---</span></p>
+            </div>
+          </div>
+        </div>
+        <!-- Serrated Edge -->
+        <div class="h-3.5 receipt-edge"></div>
+
+        <!-- Receipt Action Buttons (No Print) -->
+        <div class="no-print mt-3 grid grid-cols-3 gap-2">
+          <button onclick="sendReceiptWhatsApp()" class="py-2.5 px-2 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-xs shadow-lg flex items-center justify-center gap-1.5">
+            <i class="fa-brands fa-whatsapp text-base"></i>
+            <span>WhatsApp</span>
+          </button>
+          <button onclick="window.print()" class="py-2.5 px-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs shadow-lg flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-print"></i>
+            <span>Print</span>
+          </button>
+          <button onclick="closeReceiptModal()" class="py-2.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-lg flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-xmark"></i>
+            <span data-i18n="closeBtn">Rufe</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // STATE & LOCAL STORAGE KEYS
+    // ==========================================
+    const STORAGE_USER_KEY = 'bigdee_pos_user';
+    const STORAGE_SESSION_KEY = 'bigdee_pos_logged_in';
+    const STORAGE_DEBTS_KEY = 'bigdee_pos_debts';
+
+    let currentLang = 'ha'; // 'ha' or 'en'
+    let currentFilter = 'all';
+    let activeReceiptDebt = null;
+
+    // Translations Dictionary
+    const i18n = {
+      ha: {
+        welcomeBadge: 'Barka da Zuwa',
+        regTitle: 'Yi Rajistar Shago',
+        regSubtitle: 'Cike bayananka domin fara amfani da BIG DEE POS',
+        tabReg: 'Rajista (Sabon Shiga)',
+        tabLogin: 'Shiga (Login)',
+        firstNameLabel: 'Sunan Farko',
+        fatherNameLabel: 'Sunan Baba',
+        phoneLabel: 'Lambar Waya',
+        emailLabel: 'Email',
+        passwordLabel: 'Password (Kalmar Sirri)',
+        submitRegBtn: 'Yi Rajista & Shiga',
+        loginIdLabel: 'Email ko Lambar Waya',
+        submitLoginBtn: 'Shiga Cikin Shago',
+        operatorGreeting: 'Mai Kula da Shago:',
+        totalOutstandingLabel: 'Sauran Bashi',
+        totalRecoveredLabel: 'An Biya (Total)',
+        addDebtTitle: 'Shigar da Sabon Bashi',
+        nowBtn: 'Yanzu (Now)',
+        debtorNameLabel: 'Sunan Mai Karɓar Bashi',
+        debtorPhoneLabel: 'Lambar Waya (WhatsApp)',
+        debtAmountLabel: 'Adadin Bashi (₦)',
+        dateLabel: 'Kwanan Wata (Date)',
+        timeLabel: 'Lokaci (Time)',
+        noteLabel: 'Ƙarin Bayani / Kaya (Ba dole ba)',
+        saveDebtBtn: 'Adana a Record List',
+        recordListTitle: 'Jerin Masu Bashi (Record List)',
+        filterAll: 'Duka (All)',
+        filterUnpaid: 'Masu Bashi',
+        filterPaid: 'Waɗanda Suka Gama Biya',
+        payModalTitle: 'Karɓi Biyan Bashi',
+        payingCustomerLabel: 'Sunan Mai Biya:',
+        currentBalanceLabel: 'Sauran Bashinsa:',
+        amountPaidInputLabel: 'Adadin Kuɗin da Ya Biya (₦)',
+        payAllBtn: 'Biya Duka',
+        cancelBtn: 'Soke',
+        confirmPayBtn: 'Tabbatar da Biya',
+        receiptHeaderSub: 'Takardar Shaidar Biyan Bashi',
+        rcptCustomer: 'Mai Karɓar Bashi:',
+        rcptPhone: 'Lambar Waya:',
+        rcptNote: 'Bayani:',
+        rcptOrigDebt: 'Asalin Bashi:',
+        rcptLastPaid: 'Kuɗin da Aka Biya Yanzu:',
+        rcptTotalPaid: 'Jimillar da Aka Biya:',
+        rcptBalance: 'Sauran Bashi:',
+        closeBtn: 'Rufe'
+      },
+      en: {
+        welcomeBadge: 'Welcome',
+        regTitle: 'Register Shop Account',
+        regSubtitle: 'Fill in your details to start using BIG DEE POS',
+        tabReg: 'Register',
+        tabLogin: 'Login',
+        firstNameLabel: 'First Name',
+        fatherNameLabel: "Father's Name",
+        phoneLabel: 'Phone Number',
+        emailLabel: 'Email Address',
+        passwordLabel: 'Password',
+        submitRegBtn: 'Register & Continue',
+        loginIdLabel: 'Email or Phone Number',
+        submitLoginBtn: 'Login to Shop',
+        operatorGreeting: 'Shop Operator:',
+        totalOutstandingLabel: 'Outstanding Debt',
+        totalRecoveredLabel: 'Total Recovered',
+        addDebtTitle: 'Record New Debt',
+        nowBtn: 'Set Now',
+        debtorNameLabel: 'Debtor Full Name',
+        debtorPhoneLabel: 'Phone Number (WhatsApp)',
+        debtAmountLabel: 'Debt Amount (₦)',
+        dateLabel: 'Date',
+        timeLabel: 'Time',
+        noteLabel: 'Item / Note (Optional)',
+        saveDebtBtn: 'Save to Record List',
+        recordListTitle: 'Debtors Record List',
+        filterAll: 'All',
+        filterUnpaid: 'Owing',
+        filterPaid: 'Cleared / Paid',
+        payModalTitle: 'Record Debt Payment',
+        payingCustomerLabel: 'Customer Name:',
+        currentBalanceLabel: 'Current Balance:',
+        amountPaidInputLabel: 'Amount Paid Now (₦)',
+        payAllBtn: 'Pay Full Balance',
+        cancelBtn: 'Cancel',
+        confirmPayBtn: 'Confirm Payment',
+        receiptHeaderSub: 'Official Payment Receipt',
+        rcptCustomer: 'Customer Name:',
+        rcptPhone: 'Phone Number:',
+        rcptNote: 'Description:',
+        rcptOrigDebt: 'Original Debt:',
+        rcptLastPaid: 'Amount Paid Now:',
+        rcptTotalPaid: 'Total Paid So Far:',
+        rcptBalance: 'Remaining Balance:',
+        closeBtn: 'Close'
+      }
+    };
+
+    // ==========================================
+    // INITIALIZATION
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      resetDateTimeToNow();
+      checkAuthState();
+      applyLanguage();
+    });
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      const iconEl = document.getElementById('toast-icon');
+      msgEl.textContent = message;
+      iconEl.className = isError
+        ? 'fa-solid fa-circle-exclamation text-rose-400 text-base'
+        : 'fa-solid fa-circle-check text-emerald-400 text-base';
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function formatCurrency(num) {
+      return '₦' + Number(num || 0).toLocaleString('en-NG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function resetDateTimeToNow() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+
+      const dateInput = document.getElementById('debt-date');
+      const timeInput = document.getElementById('debt-time');
+      if (dateInput) dateInput.value = `${yyyy}-${mm}-${dd}`;
+      if (timeInput) timeInput.value = `${hh}:${min}`;
+    }
+
+    // ==========================================
+    // LANGUAGE TOGGLE
+    // ==========================================
+    function toggleLanguage() {
+      currentLang = currentLang === 'ha' ? 'en' : 'ha';
+      applyLanguage();
+      renderRecords();
+      showToast(currentLang === 'ha' ? 'An sauya zuwa Hausa' : 'Switched to English');
+    }
+
+    function applyLanguage() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[currentLang][key]) {
+          el.textContent = i18n[currentLang][key];
+        }
+      });
+      document.getElementById('search-input').placeholder =
+        currentLang === 'ha' ? 'Nemi suna ko lambar waya...' : 'Search by name or phone number...';
+    }
+
+    // ==========================================
+    // AUTHENTICATION (REGISTER & LOGIN)
+    // ==========================================
+    function switchAuthTab(tab) {
+      const regForm = document.getElementById('register-form');
+      const loginForm = document.getElementById('login-form');
+      const tabReg = document.getElementById('tab-register');
+      const tabLogin = document.getElementById('tab-login');
+      const authTitle = document.getElementById('auth-title');
+
+      if (tab === 'register') {
+        regForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+        tabReg.className = 'py-2 text-xs font-bold rounded-lg bg-white text-emerald-800 shadow-sm transition';
+        tabLogin.className = 'py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-800 transition';
+        authTitle.textContent = currentLang === 'ha' ? 'Yi Rajistar Shago' : 'Register Shop Account';
+      } else {
+        regForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        tabLogin.className = 'py-2 text-xs font-bold rounded-lg bg-white text-emerald-800 shadow-sm transition';
+        tabReg.className = 'py-2 text-xs font-bold rounded-lg text-slate-500 hover:text-slate-800 transition';
+        authTitle.textContent = currentLang === 'ha' ? 'Shiga Cikin Shago' : 'Login to Shop';
+      }
+    }
+
+    function togglePassVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn.querySelector('i');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.className = 'fa-solid fa-eye-slash';
+      } else {
+        input.type = 'password';
+        icon.className = 'fa-solid fa-eye';
+      }
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const user = {
+        firstName: document.getElementById('reg-first-name').value.trim(),
+        fatherName: document.getElementById('reg-father-name').value.trim(),
+        phone: document.getElementById('reg-phone').value.trim(),
+        email: document.getElementById('reg-email').value.trim().toLowerCase(),
+        password: document.getElementById('reg-password').value
+      };
+
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
+      localStorage.setItem(STORAGE_SESSION_KEY, 'true');
+      showToast(currentLang === 'ha' ? 'An yi rajista cikin nasara!' : 'Registration successful!');
+      checkAuthState();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const savedUser = JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || 'null');
+      if (!savedUser) {
+        showToast(currentLang === 'ha' ? 'Ba a sami rajista ba. Fara yin rajista!' : 'No account found. Please register first!', true);
+        switchAuthTab('register');
+        return;
+      }
+
+      const id = document.getElementById('login-identifier').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+
+      if ((id === savedUser.email || id === savedUser.phone) && pass === savedUser.password) {
+        localStorage.setItem(STORAGE_SESSION_KEY, 'true');
+        showToast(currentLang === 'ha' ? 'Barka da dawowa!' : 'Welcome back!');
+        checkAuthState();
+      } else {
+        showToast(currentLang === 'ha' ? 'Email/Lamba ko Password ba daidai ba ne!' : 'Invalid credentials!', true);
+      }
+    }
+
+    function logoutUser() {
+      localStorage.setItem(STORAGE_SESSION_KEY, 'false');
+      checkAuthState();
+      switchAuthTab('login');
+      showToast(currentLang === 'ha' ? 'An fita daga shago' : 'Logged out');
+    }
+
+    function checkAuthState() {
+      const isLoggedIn = localStorage.getItem(STORAGE_SESSION_KEY) === 'true';
+      const savedUser = JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || 'null');
+
+      const authView = document.getElementById('auth-view');
+      const appView = document.getElementById('app-view');
+      const logoutBtn = document.getElementById('logout-btn');
+
+      if (isLoggedIn && savedUser) {
+        authView.classList.add('hidden');
+        appView.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+
+        document.getElementById('display-operator-name').textContent = `${savedUser.firstName} ${savedUser.fatherName}`;
+        document.getElementById('display-operator-phone').textContent = savedUser.phone;
+        renderRecords();
+      } else {
+        authView.classList.remove('hidden');
+        appView.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // DEBT RECORDS CRUD & CALCULATIONS
+    // ==========================================
+    function getDebts() {
+      return JSON.parse(localStorage.getItem(STORAGE_DEBTS_KEY) || '[]');
+    }
+
+    function saveDebts(debts) {
+      localStorage.setItem(STORAGE_DEBTS_KEY, JSON.stringify(debts));
+    }
+
+    function handleAddDebt(e) {
+      e.preventDefault();
+      const name = document.getElementById('debtor-name').value.trim();
+      const phone = document.getElementById('debtor-phone').value.trim();
+      const amount = parseFloat(document.getElementById('debt-amount').value);
+      const date = document.getElementById('debt-date').value;
+      const time = document.getElementById('debt-time').value;
+      const note = document.getElementById('debt-note').value.trim();
+
+      if (!name || !phone || isNaN(amount) || amount <= 0) return;
+
+      const newDebt = {
+        id: 'DBT-' + Date.now(),
+        name,
+        phone,
+        originalAmount: amount,
+        paidAmount: 0,
+        lastPaidAmount: 0,
+        date,
+        time,
+        note: note || (currentLang === 'ha' ? 'Kayan Shago / POS' : 'POS / Store Credit'),
+        payments: []
+      };
+
+      const debts = getDebts();
+      debts.unshift(newDebt);
+      saveDebts(debts);
+
+      document.getElementById('debt-form').reset();
+      resetDateTimeToNow();
+      renderRecords();
+      showToast(currentLang === 'ha' ? `An adana bashin ${name}!` : `Saved debt for ${name}!`);
+    }
+
+    function setFilter(filterType) {
+      currentFilter = filterType;
+      ['all', 'unpaid', 'paid'].forEach(type => {
+        const btn = document.getElementById(`filter-${type}`);
+        if (type === filterType) {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white transition';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200 transition';
+        }
+      });
+      renderRecords();
+    }
+
+    function renderRecords() {
+      const debts = getDebts();
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+
+      // Calculate totals
+      let totalOutstanding = 0;
+      let totalRecovered = 0;
+
+      debts.forEach(d => {
+        const bal = Math.max(0, d.originalAmount - d.paidAmount);
+        totalOutstanding += bal;
+        totalRecovered += d.paidAmount;
+      });
+
+      document.getElementById('stat-outstanding').textContent = formatCurrency(totalOutstanding);
+      document.getElementById('stat-recovered').textContent = formatCurrency(totalRecovered);
+
+      // Filter list
+      const filtered = debts.filter(d => {
+        const balance = d.originalAmount - d.paidAmount;
+        const matchesSearch = d.name.toLowerCase().includes(query) || d.phone.includes(query);
+        if (!matchesSearch) return false;
+        if (currentFilter === 'unpaid') return balance > 0;
+        if (currentFilter === 'paid') return balance <= 0;
+        return true;
+      });
+
+      document.getElementById('record-count-badge').textContent = filtered.length;
+      const container = document.getElementById('records-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center text-xl mb-2">
+              <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <p class="text-xs font-bold text-slate-600">${currentLang === 'ha' ? 'Babu bayanin bashi a nan' : 'No debt records found'}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${currentLang === 'ha' ? 'Shigar da sabon bashi a sama domin fara adanawa' : 'Add a new debt above to start tracking'}</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(debt => {
+        const balance = Math.max(0, debt.originalAmount - debt.paidAmount);
+        const isPaid = balance <= 0;
+        const percentPaid = Math.min(100, Math.round((debt.paidAmount / debt.originalAmount) * 100));
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border ${isPaid ? 'border-emerald-200' : 'border-slate-200/90'} p-4 transition">
+            <!-- Top Row: Name, Phone, Status Badge -->
+            <div class="flex items-start justify-between gap-2 mb-2.5">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(debt.name)}</h4>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 mt-0.5">
+                  <span><i class="fa-solid fa-phone text-emerald-700 mr-1"></i>${escapeHtml(debt.phone)}</span>
+                  <span><i class="fa-regular fa-calendar text-slate-400 mr-1"></i>${debt.date} • ${debt.time}</span>
+                </div>
+              </div>
+
+              <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${
+                isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'
+              }">
+                ${isPaid ? (currentLang === 'ha' ? 'An Biya' : 'Paid') : (currentLang === 'ha' ? 'Ana Binsa' : 'Owing')}
+              </span>
+            </div>
+
+            <!-- Note -->
+            <p class="text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg mb-3 border border-slate-100">
+              <i class="fa-solid fa-tag text-slate-400 mr-1"></i> ${escapeHtml(debt.note)}
+            </p>
+
+            <!-- Amounts Grid -->
+            <div class="grid grid-cols-3 gap-2 bg-slate-50/80 rounded-xl p-2.5 border border-slate-100 mb-3 text-center">
+              <div>
+                <span class="block text-[10px] text-slate-400 font-semibold">${currentLang === 'ha' ? 'Asalin Bashi' : 'Total Debt'}</span>
+                <span class="text-xs font-bold text-slate-700">${formatCurrency(debt.originalAmount)}</span>
+              </div>
+              <div class="border-x border-slate-200">
+                <span class="block text-[10px] text-slate-400 font-semibold">${currentLang === 'ha' ? 'An Biya' : 'Paid'}</span>
+                <span class="text-xs font-bold text-emerald-700">${formatCurrency(debt.paidAmount)}</span>
+              </div>
+              <div>
+                <span class="block text-[10px] text-slate-400 font-semibold">${currentLang === 'ha' ? 'Sauran Bashi' : 'Balance'}</span>
+                <span class="text-xs font-extrabold ${isPaid ? 'text-emerald-600' : 'text-rose-600'}">${formatCurrency(balance)}</span>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+              <div class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: ${percentPaid}%"></div>
+            </div>
+
+            <!-- Action Buttons: Pay, WhatsApp Reminder, Receipt, Delete -->
+            <div class="flex items-center gap-2">
+              ${!isPaid ? `
+                <button onclick="openPaymentModal('${debt.id}')" class="flex-1 py-2 px-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-xs">
+                  <i class="fa-solid fa-money-bill-wave"></i>
+                  <span>${currentLang === 'ha' ? 'Biya Bashi' : 'Pay Debt'}</span>
+                </button>
+              ` : `
+                <button onclick="openReceiptModal('${debt.id}')" class="flex-1 py-2 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-receipt"></i>
+                  <span>${currentLang === 'ha' ? 'Duba Rasiti' : 'View Receipt'}</span>
+                </button>
+              `}
+
+              <!-- WhatsApp Reminder Button -->
+              <button onclick="sendWhatsAppReminder('${debt.id}')" class="py-2 px-3 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold transition flex items-center justify-center gap-1 shadow-xs" title="Tura Tunatarwa ta WhatsApp">
+                <i class="fa-brands fa-whatsapp text-sm"></i>
+                <span class="hidden xs:inline">${currentLang === 'ha' ? 'Tunatarwa' : 'Remind'}</span>
+              </button>
+
+              <!-- Receipt Generator Button -->
+              <button onclick="openReceiptModal('${debt.id}')" class="py-2 px-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition flex items-center justify-center" title="Ƙirƙiri Rasiti">
+                <i class="fa-solid fa-receipt"></i>
+              </button>
+
+              <!-- Delete Record Button -->
+              <button onclick="deleteDebt('${debt.id}')" class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-400 hover:text-rose-600 text-xs transition" title="Goge">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function deleteDebt(id) {
+      const msg = currentLang === 'ha'
+        ? 'Ka tabbata kana son goge wannan bayanin bashi?'
+        : 'Are you sure you want to delete this record?';
+      if (!confirm(msg)) return;
+
+      const debts = getDebts().filter(d => d.id !== id);
+      saveDebts(debts);
+      renderRecords();
+      showToast(currentLang === 'ha' ? 'An goge bayanin' : 'Record deleted');
+    }
+
+    // ==========================================
+    // PARTIAL / FULL PAYMENT LOGIC
+    // ==========================================
+    function openPaymentModal(id) {
+      const debt = getDebts().find(d => d.id === id);
+      if (!debt) return;
+
+      const balance = Math.max(0, debt.originalAmount - debt.paidAmount);
+      document.getElementById('pay-modal-id').value = debt.id;
+      document.getElementById('pay-modal-name').textContent = debt.name;
+      document.getElementById('pay-modal-balance').textContent = formatCurrency(balance);
+      const amountInput = document.getElementById('pay-modal-amount');
+      amountInput.value = '';
+      amountInput.max = balance;
+
+      document.getElementById('payment-modal').classList.remove('hidden');
+      setTimeout(() => amountInput.focus(), 100);
+    }
+
+    function closePaymentModal() {
+      document.getElementById('payment-modal').classList.add('hidden');
+    }
+
+    function fillFullBalance() {
+      const id = document.getElementById('pay-modal-id').value;
+      const debt = getDebts().find(d => d.id === id);
+      if (!debt) return;
+      const balance = Math.max(0, debt.originalAmount - debt.paidAmount);
+      document.getElementById('pay-modal-amount').value = balance;
+    }
+
+    function submitPayment(e) {
+      e.preventDefault();
+      const id = document.getElementById('pay-modal-id').value;
+      const payAmt = parseFloat(document.getElementById('pay-modal-amount').value);
+
+      if (isNaN(payAmt) || payAmt <= 0) return;
+
+      const debts = getDebts();
+      const idx = debts.findIndex(d => d.id === id);
+      if (idx === -1) return;
+
+      const balance = Math.max(0, debts[idx].originalAmount - debts[idx].paidAmount);
+      if (payAmt > balance) {
+        showToast(currentLang === 'ha' ? 'Kuɗin ya wuce sauran bashin!' : 'Amount exceeds remaining balance!', true);
+        return;
+      }
+
+      debts[idx].paidAmount += payAmt;
+      debts[idx].lastPaidAmount = payAmt;
+      debts[idx].payments.push({
+        amount: payAmt,
+        date: new Date().toLocaleString()
+      });
+
+      saveDebts(debts);
+      closePaymentModal();
+      renderRecords();
+
+      showToast(currentLang === 'ha' ? 'An rage bashi kuma an ƙirƙiri rasiti!' : 'Payment recorded & receipt generated!');
+      // Automatically open receipt after payment
+      openReceiptModal(id);
+    }
+
+    // ==========================================
+    // WHATSAPP REMINDER INTEGRATION
+    // ==========================================
+    function formatPhoneForWhatsApp(rawPhone) {
+      let cleaned = rawPhone.replace(/\D/g, '');
+      // Convert Nigerian local 080... to 23480...
+      if (cleaned.startsWith('0') && cleaned.length === 11) {
+        cleaned = '234' + cleaned.slice(1);
+      }
+      return cleaned;
+    }
+
+    function sendWhatsAppReminder(id) {
+      const debt = getDebts().find(d => d.id === id);
+      if (!debt) return;
+
+      const balance = Math.max(0, debt.originalAmount - debt.paidAmount);
+      const waPhone = formatPhoneForWhatsApp(debt.phone);
+
+      let message = '';
+      if (balance <= 0) {
+        message = `Assalamu Alaikum *${debt.name}*,\n\nMun gode sosai da kammala biyan bashinka na *${formatCurrency(debt.originalAmount)}* a shagon *BIG DEE POS*.\n\nAllah ya saka da alkhairi!`;
+      } else {
+        message = `Assalamu Alaikum *${debt.name}*,\n\nWannan sako ne na tunatarwa daga *BIG DEE POS* game da bashin da ka karɓa ranar *${debt.date}* (${debt.time}).\n\n` +
+          `• Asalin Bashi: *${formatCurrency(debt.originalAmount)}*\n` +
+          `• Wanda Ka Biya: *${formatCurrency(debt.paidAmount)}*\n` +
+          `• Sauran Bashi: *${formatCurrency(balance)}*\n\n` +
+          `Muna fatan za a taimaka a biya cikin sauƙi. Mun gode!`;
+      }
+
+      const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`;
+      window.open(url, '_blank');
+    }
+
+    // ==========================================
+    // RECEIPT GENERATOR & WHATSAPP RECEIPT SHARE
+    // ==========================================
+    function openReceiptModal(id) {
+      const debt = getDebts().find(d => d.id === id);
+      const user = JSON.parse(localStorage.getItem(STORAGE_USER_KEY) || '{}');
+      if (!debt) return;
+
+      activeReceiptDebt = debt;
+      const balance = Math.max(0, debt.originalAmount - debt.paidAmount);
+      const isPaid = balance <= 0;
+
+      document.getElementById('rcpt-shop-phone').textContent = `Tel: ${user.phone || '08000000000'}`;
+      document.getElementById('rcpt-no').textContent = '#' + debt.id.slice(-6);
+      document.getElementById('rcpt-datetime').textContent = new Date().toLocaleString('en-GB', {
+        year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+
+      document.getElementById('rcpt-customer-name').textContent = debt.name;
+      document.getElementById('rcpt-customer-phone').textContent = debt.phone;
+      document.getElementById('rcpt-note').textContent = debt.note;
+
+      document.getElementById('rcpt-total-debt').textContent = formatCurrency(debt.originalAmount);
+      document.getElementById('rcpt-last-paid').textContent = formatCurrency(debt.lastPaidAmount || debt.paidAmount);
+      document.getElementById('rcpt-total-paid').textContent = formatCurrency(debt.paidAmount);
+      document.getElementById('rcpt-balance').textContent = formatCurrency(balance);
+
+      const badge = document.getElementById('rcpt-status-badge');
+      if (isPaid) {
+        badge.textContent = currentLang === 'ha' ? 'AN BIYA CIKAKKE (PAID)' : 'PAID IN FULL';
+        badge.className = 'inline-block px-4 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800';
+      } else if (debt.paidAmount > 0) {
+        badge.textContent = currentLang === 'ha' ? 'AN BIYA WANI KASO (PARTIAL)' : 'PARTIAL PAYMENT';
+        badge.className = 'inline-block px-4 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800';
+      } else {
+        badge.textContent = currentLang === 'ha' ? 'BA A BIYA BA (UNPAID)' : 'UNPAID DEBT';
+        badge.className = 'inline-block px-4 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800';
+      }
+
+      document.getElementById('rcpt-cashier').textContent = `${user.firstName || 'Admin'} ${user.fatherName || ''}`.trim();
+      document.getElementById('receipt-modal').classList.remove('hidden');
+    }
+
+    function closeReceiptModal() {
+      document.getElementById('receipt-modal').classList.add('hidden');
+    }
+
+    function sendReceiptWhatsApp() {
+      if (!activeReceiptDebt) return;
+      const d = activeReceiptDebt;
+      const balance = Math.max(0, d.originalAmount - d.paidAmount);
+      const waPhone = formatPhoneForWhatsApp(d.phone);
+
+      const receiptText =
+        `🧾 *RASITIN BIYAN BASHI - BIG DEE POS*\n` +
+        `--------------------------------\n` +
+        `• Lambar Rasiti: *#${d.id.slice(-6)}*\n` +
+        `• Sunan Mai Bashi: *${d.name}*\n` +
+        `• Kwanan Wata: ${new Date().toLocaleDateString()}\n` +
+        `• Bayani: ${d.note}\n` +
+        `--------------------------------\n` +
+        `• Asalin Bashi: *${formatCurrency(d.originalAmount)}*\n` +
+        `• Kuɗin da Aka Biya Yanzu: *${formatCurrency(d.lastPaidAmount || d.paidAmount)}*\n` +
+        `• Jimillar da Aka Biya: *${formatCurrency(d.paidAmount)}*\n` +
+        `• *Sauran Bashi: ${formatCurrency(balance)}*\n` +
+        `--------------------------------\n` +
+        `Hali: *${balance <= 0 ? 'AN BIYA CIKAKKE ✅' : 'SAURA BASHI ⏳'}*\n` +
+        `Mun gode da kasuwanci da *BIG DEE POS*!`;
+
+      const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(receiptText)}`;
+      window.open(url, '_blank');
+    }
+  </script>
+</body>
+</html>
